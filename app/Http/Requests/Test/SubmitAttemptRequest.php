@@ -18,7 +18,7 @@ class SubmitAttemptRequest extends FormRequest
             'answers.*.question_id' => ['required', 'integer', 'exists:questions,id'],
             'answers.*.selected' => ['nullable', 'array'],
             'answers.*.selected.*' => ['integer', 'min:0'],
-            'answers.*.text_answer' => ['nullable', 'string', 'max:1000'],
+            'answers.*.text_answer' => ['nullable', 'string', 'max:10000'],
             'answers.*.time_spent_seconds' => ['nullable', 'integer', 'min:0'],
             'app_switches' => ['nullable', 'integer', 'min:0'],
         ];

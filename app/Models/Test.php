@@ -10,6 +10,7 @@ class Test extends Model
         'module_id',
         'title',
         'description',
+        'audio_path',
         'kind',
         'timed',
         'duration_minutes',
@@ -60,5 +61,34 @@ class Test extends Model
     public function isPublished(): bool
     {
         return $this->status === 'published';
+    }
+
+    public function totalMarks(): int
+    {
+        return (int) $this->questions()->sum('marks');
+    }
+
+    /**
+     * Reasons this test cannot be published yet (empty = ready).
+     * Used by the admin form; draft is always allowed.
+     *
+     * @return string[]
+     */
+    public function publishErrors(): array
+    {
+        $questions = $this->questions()->get();
+
+        if ($questions->isEmpty()) {
+            return ['Add at least one question before publishing. Save as draft, add questions, then publish.'];
+        }
+
+        $errors = [];
+        foreach ($questions as $i => $question) {
+            if (! $question->hasCorrectAnswer()) {
+                $errors[] = 'Question '.($i + 1).' has no correct answer set.';
+            }
+        }
+
+        return $errors;
     }
 }

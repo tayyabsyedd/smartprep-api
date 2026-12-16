@@ -126,7 +126,7 @@ class TestEngineTest extends TestCase
 
         $questions = $response->json('questions');
         $this->assertCount(2, $questions);
-        $this->assertSame(['question_id', 'qtype', 'question_text', 'passage_text', 'options', 'marks'], array_keys($questions[0]));
+        $this->assertSame(['question_id', 'qtype', 'question_text', 'instructions', 'passage_text', 'image_url', 'options', 'marks', 'word_limit'], array_keys($questions[0]));
         $this->assertArrayNotHasKey('correct_options', $questions[0]);
         $this->assertArrayNotHasKey('explanation', $questions[0]);
 
@@ -190,7 +190,7 @@ class TestEngineTest extends TestCase
             ->assertCreated()
             ->json('attempt_id');
 
-        // Q1 correct (1 mark), Q2 partially wrong (0 of 2 marks).
+        // Q1 correct (1 mark), Q2 one of two correct letters (1 of 2 marks, IELTS per-letter).
         $submit = $this->postJson("/api/test-attempts/{$attemptId}/submit", [
             'answers' => [
                 ['question_id' => $q1, 'selected' => [1], 'time_spent_seconds' => 12],
@@ -200,7 +200,7 @@ class TestEngineTest extends TestCase
         ], $this->headers());
 
         $submit->assertOk()
-            ->assertJsonPath('score', '1.00')
+            ->assertJsonPath('score', '2.00')
             ->assertJsonPath('total_marks', 3);
 
         $this->assertDatabaseHas('attempt_answers', [
@@ -219,9 +219,9 @@ class TestEngineTest extends TestCase
         $results = $this->getJson("/api/test-attempts/{$attemptId}/results", $this->headers())
             ->assertOk();
 
-        $results->assertJsonPath('score', '1.00')
-            ->assertJsonPath('percentage', 33.3)
-            ->assertJsonPath('passed', false)
+        $results->assertJsonPath('score', '2.00')
+            ->assertJsonPath('percentage', 66.7)
+            ->assertJsonPath('passed', true)
             ->assertJsonPath('app_switches', 2);
 
         $questions = $results->json('questions');

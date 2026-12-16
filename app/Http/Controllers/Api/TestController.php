@@ -82,6 +82,7 @@ class TestController extends Controller
             'price' => $test->price,
             'question_count' => $test->questions()->count(),
             'total_marks' => (int) $test->questions()->sum('marks'),
+            'audio_url' => $this->publicUrl($request, $test->audio_path),
             'module' => [
                 'id' => $test->module->id,
                 'name' => $test->module->name,
@@ -127,9 +128,12 @@ class TestController extends Controller
             'question_id' => $question->id,
             'qtype' => $question->qtype,
             'question_text' => $question->question_text,
+            'instructions' => $question->instructions,
             'passage_text' => $question->passage_text,
+            'image_url' => $this->publicUrl($request, $question->image_path),
             'options' => $question->options,
             'marks' => $question->marks,
+            'word_limit' => $question->word_limit,
         ]);
 
         return response()->json([
@@ -137,6 +141,7 @@ class TestController extends Controller
             'started_at' => $attempt->started_at->toISOString(),
             'duration_seconds' => $attempt->duration_seconds,
             'resumed' => ! $attempt->wasRecentlyCreated,
+            'audio_url' => $this->publicUrl($request, $test->audio_path),
             'questions' => $questions,
         ], $attempt->wasRecentlyCreated ? 201 : 200);
     }
@@ -154,7 +159,7 @@ class TestController extends Controller
             'answers.*.question_id' => ['required', 'integer'],
             'answers.*.selected' => ['nullable', 'array'],
             'answers.*.selected.*' => ['integer', 'min:0'],
-            'answers.*.text_answer' => ['nullable', 'string', 'max:1000'],
+            'answers.*.text_answer' => ['nullable', 'string', 'max:10000'],
             'answers.*.time_spent_seconds' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -205,9 +210,13 @@ class TestController extends Controller
                 $selected = $answer['selected'] ?? [];
                 $textAnswer = $answer['text_answer'] ?? null;
 
-                $isCorrect = $question->qtype === 'text_input'
-                    ? $this->textIsCorrect($textAnswer, $question->correct_options)
-                    : $this->isCorrect($selected, $question->correct_options);
+                $isCorrect = match ($question->qtype) {
+                    'text_input' => $this->textIsCorrect($textAnswer, $question->correct_options),
+                    // Writing/Speaking prompts are not auto-scored (marks 0);
+                    // answered prompts count as complete, model answer in results.
+                    'prompt' => filled(trim((string) $textAnswer)),
+                    default => $this->isCorrect($selected, $question->correct_options),
+                };
 
                 AttemptAnswer::updateOrCreate(
                     ['attempt_id' => $attempt->id, 'question_id' => $question->id],
@@ -221,9 +230,9 @@ class TestController extends Controller
             }
 
             $attempt->load('answers.question');
-            $score = $attempt->answers
-                ->filter(fn ($answer) => $answer->is_correct)
-                ->sum(fn ($answer) => $answer->question->marks);
+            $score = $attempt->answers->sum(
+                fn ($answer) => $this->marksObtained($answer->question, $answer->selected ?? [], (bool) $answer->is_correct)
+            );
 
             $attempt->update([
                 'status' => 'submitted',
@@ -271,7 +280,7 @@ class TestController extends Controller
 
             // Typed answers have no option indices: the submitted text and
             // the acceptable answer strings are the labels themselves.
-            if ($question->qtype === 'text_input') {
+            if (in_array($question->qtype, ['text_input', 'prompt'], true)) {
                 return [
                     'question_id' => $question->id,
                     'qtype' => $question->qtype,
@@ -284,7 +293,7 @@ class TestController extends Controller
                     'text_answer' => $answer->text_answer,
                     'is_correct' => (bool) $answer->is_correct,
                     'marks' => $question->marks,
-                    'marks_obtained' => $answer->is_correct ? $question->marks : 0,
+                    'marks_obtained' => $question->qtype === 'prompt' ? 0 : ($answer->is_correct ? $question->marks : 0),
                     'time_spent_seconds' => $answer->time_spent_seconds,
                     'explanation' => $question->explanation,
                 ];
@@ -306,7 +315,7 @@ class TestController extends Controller
                 'text_answer' => $answer->text_answer,
                 'is_correct' => (bool) $answer->is_correct,
                 'marks' => $question->marks,
-                'marks_obtained' => $answer->is_correct ? $question->marks : 0,
+                'marks_obtained' => $this->marksObtained($question, $selected, (bool) $answer->is_correct),
                 'time_spent_seconds' => $answer->time_spent_seconds,
                 'explanation' => $question->explanation,
             ];
@@ -329,6 +338,34 @@ class TestController extends Controller
             'submitted_at' => $attempt->submitted_at?->toISOString(),
             'questions' => $breakdown->values(),
         ]);
+    }
+
+    /**
+     * Marks for one answer. multi_select (choose TWO/THREE) scores
+     * 1 mark per correct selection, capped at the question marks;
+     * everything else is all-or-nothing.
+     */
+    protected function marksObtained($question, array $selected, bool $isCorrect): int
+    {
+        if ($question->qtype === 'prompt') {
+            return 0;
+        }
+
+        if ($question->qtype === 'multi_select') {
+            $correct = collect($question->correct_options ?? [])->map(fn ($v) => (int) $v);
+            $hits = collect($selected)->map(fn ($v) => (int) $v)->intersect($correct)->count();
+
+            return min($hits, (int) $question->marks);
+        }
+
+        return $isCorrect ? (int) $question->marks : 0;
+    }
+
+    protected function publicUrl(Request $request, ?string $path): ?string
+    {
+        return filled($path)
+            ? $request->getSchemeAndHttpHost().'/storage/'.ltrim($path, '/')
+            : null;
     }
 
     protected function ensureOwnInProgress(Request $request, TestAttempt $attempt): void
