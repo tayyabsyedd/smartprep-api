@@ -28,8 +28,8 @@ class TestEngineTest extends TestCase
 
         $this->student = User::factory()->create(['is_enrolled' => false]);
 
-        $subject = Subject::create(['name' => 'Physics', 'slug' => 'physics']);
-        $this->module = Module::create(['subject_id' => $subject->id, 'name' => 'Mechanics']);
+        $subject = Subject::create(['name' => 'IELTS Academic', 'slug' => 'ielts-academic']);
+        $this->module = Module::create(['subject_id' => $subject->id, 'name' => 'Reading Module']);
 
         $this->freeTest = $this->makeTest('Free Practice', true, null);
         $this->paidTest = $this->makeTest('Paid Mock', false, 499.00);
@@ -167,7 +167,7 @@ class TestEngineTest extends TestCase
         $this->submitQuotaAttempt($this->paidTest);
         $this->submitQuotaAttempt($this->paidTest);
 
-        // Guest quota exhausted — but a purchase grants access.
+        // Guest quota exhausted â€” but a purchase grants access.
         $purchase = \App\Models\Purchase::create([
             'user_id' => $this->student->id,
             'purchasable_type' => Test::class,
@@ -240,7 +240,7 @@ class TestEngineTest extends TestCase
         $attemptId = $this->postJson("/api/tests/{$this->freeTest->id}/start", [], $this->headers())
             ->json('attempt_id');
 
-        // Correct set, different order → still correct.
+        // Correct set, different order â†’ still correct.
         $this->postJson("/api/test-attempts/{$attemptId}/submit", [
             'answers' => [
                 ['question_id' => $q1, 'selected' => [1], 'time_spent_seconds' => 5],
@@ -335,7 +335,7 @@ class TestEngineTest extends TestCase
             ],
         ], $this->headers())->assertOk();
 
-        // Free practice test submitted — quota untouched.
+        // Free practice test submitted â€” quota untouched.
         $this->assertSame(2, $this->student->fresh()->freeTestsRemaining($this->module));
     }
 }

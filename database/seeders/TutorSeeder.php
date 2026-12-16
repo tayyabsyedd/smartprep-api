@@ -25,8 +25,8 @@ class TutorSeeder extends Seeder
         $tutor = Tutor::firstOrCreate(
             ['user_id' => $instructor->id],
             [
-                'bio' => 'MSc Physics, 8 years of MDCAT/ECAT preparation experience.',
-                'specialties' => ['Physics', 'Mechanics', 'Electromagnetism'],
+                'bio' => 'IELTS instructor, 8 years of IELTS preparation experience.',
+                'specialties' => ['Listening', 'Reading', 'Writing', 'Speaking'],
                 'hourly_rate' => 2000.00,
                 'rating' => 4.8,
                 'is_active' => true,

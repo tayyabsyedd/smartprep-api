@@ -35,8 +35,8 @@ class PaymentGatewayTest extends TestCase
         $this->student = User::factory()->create(['is_enrolled' => false]);
         $this->other = User::factory()->create(['is_enrolled' => false]);
 
-        $subject = Subject::create(['name' => 'Physics', 'slug' => 'physics']);
-        $this->module = Module::create(['subject_id' => $subject->id, 'name' => 'Mechanics']);
+        $subject = Subject::create(['name' => 'IELTS Academic', 'slug' => 'ielts-academic']);
+        $this->module = Module::create(['subject_id' => $subject->id, 'name' => 'Reading Module']);
 
         $this->paidTest = Test::create([
             'module_id' => $this->module->id,
@@ -117,7 +117,7 @@ class PaymentGatewayTest extends TestCase
             'payment_method' => 'mock',
         ], $this->headers())->assertCreated();
 
-        // The entitlement now unlocks the test — the paywall is gone.
+        // The entitlement now unlocks the test â€” the paywall is gone.
         $this->postJson("/api/tests/{$this->paidTest->id}/start", [], $this->headers())
             ->assertStatus(201)
             ->assertJsonPath('resumed', false);
@@ -356,7 +356,7 @@ class PaymentGatewayTest extends TestCase
         ]);
 
         // NOTE: UploadedFile::fake()->image() needs the GD extension, which the
-        // dev PHP build lacks — fake a PDF instead (also an accepted type).
+        // dev PHP build lacks â€” fake a PDF instead (also an accepted type).
         $file = UploadedFile::fake()->create('receipt.pdf', 120, 'application/pdf');
 
         $this->postJson(

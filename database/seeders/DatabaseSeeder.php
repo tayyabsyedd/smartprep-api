@@ -13,8 +13,8 @@ class DatabaseSeeder extends Seeder
             RosterSeeder::class,
             DemoUsersSeeder::class,
             ContentSeeder::class,
+            IeltsReadingTestSeeder::class,
             TutorSeeder::class,
-            DocumentSeeder::class,
         ]);
     }
 }

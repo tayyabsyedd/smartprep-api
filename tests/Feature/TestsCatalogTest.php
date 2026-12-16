@@ -21,8 +21,8 @@ class TestsCatalogTest extends TestCase
 
     protected function seedCatalog(): Module
     {
-        $subject = Subject::create(['name' => 'Physics', 'slug' => 'physics']);
-        $module = Module::create(['subject_id' => $subject->id, 'name' => 'Mechanics']);
+        $subject = Subject::create(['name' => 'IELTS Academic', 'slug' => 'ielts-academic']);
+        $module = Module::create(['subject_id' => $subject->id, 'name' => 'Reading Module']);
 
         $test = Test::create([
             'module_id' => $module->id,
@@ -61,8 +61,8 @@ class TestsCatalogTest extends TestCase
 
         $response = $this->getJson('/api/tests', $this->headers($student))->assertOk();
 
-        $response->assertJsonPath('subjects.0.name', 'Physics');
-        $response->assertJsonPath('subjects.0.modules.0.name', 'Mechanics');
+        $response->assertJsonPath('subjects.0.name', 'IELTS Academic');
+        $response->assertJsonPath('subjects.0.modules.0.name', 'Reading Module');
         $response->assertJsonPath('subjects.0.modules.0.remaining_quota', 2);
 
         $tests = $response->json('subjects.0.modules.0.tests');
@@ -86,10 +86,10 @@ class TestsCatalogTest extends TestCase
     {
         $this->seedCatalog();
 
-        // BRD: guests must be able to browse the catalog — no 401 wall.
+        // BRD: guests must be able to browse the catalog â€” no 401 wall.
         $this->getJson('/api/tests')
             ->assertOk()
-            ->assertJsonPath('subjects.0.name', 'Physics')
+            ->assertJsonPath('subjects.0.name', 'IELTS Academic')
             ->assertJsonPath('subjects.0.modules.0.remaining_quota', 2);
 
         $tests = $this->getJson('/api/tests')->json('subjects.0.modules.0.tests');

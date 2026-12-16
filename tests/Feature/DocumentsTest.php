@@ -35,8 +35,8 @@ class DocumentsTest extends TestCase
         file_put_contents($this->notesPath('test-public.pdf'), 'fake-pdf-bytes-public');
         file_put_contents($this->notesPath('test-enrolled.pdf'), 'fake-pdf-bytes-enrolled');
 
-        $this->subject = Subject::create(['name' => 'Physics', 'slug' => 'physics']);
-        $this->module = Module::create(['subject_id' => $this->subject->id, 'name' => 'Mechanics']);
+        $this->subject = Subject::create(['name' => 'IELTS Academic', 'slug' => 'ielts-academic']);
+        $this->module = Module::create(['subject_id' => $this->subject->id, 'name' => 'Reading Module']);
 
         $this->publicDoc = Document::create([
             'subject_id' => $this->subject->id,
@@ -144,8 +144,8 @@ class DocumentsTest extends TestCase
     {
         $this->getJson('/api/documents')
             ->assertOk()
-            ->assertJsonPath('subjects.0.name', 'Physics')
-            ->assertJsonPath('subjects.0.modules.0.name', 'Mechanics')
+            ->assertJsonPath('subjects.0.name', 'IELTS Academic')
+            ->assertJsonPath('subjects.0.modules.0.name', 'Reading Module')
             ->assertJsonPath('subjects.0.modules.0.chapters.0.chapter', 'Kinematics')
             ->assertJsonPath('subjects.0.modules.0.chapters.0.documents.0.title', 'Public Sheet');
     }

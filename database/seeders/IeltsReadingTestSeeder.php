@@ -24,7 +24,7 @@ use Illuminate\Database\Seeder;
  * question of its section (Q1, Q14, Q27).
  *
  * Idempotent: firstOrCreate for subject/module/test; questions are only
- * created when the test has none (same convention as ContentSeeder).
+ * created when the test has none (idempotent on re-runs).
  */
 class IeltsReadingTestSeeder extends Seeder
 {
@@ -32,12 +32,12 @@ class IeltsReadingTestSeeder extends Seeder
     {
         $subject = Subject::firstOrCreate(
             ['slug' => 'ielts-academic'],
-            ['name' => 'IELTS Academic', 'sort_order' => 2]
+            ['name' => 'IELTS Academic', 'sort_order' => 1]
         );
 
         $module = Module::firstOrCreate(
             ['subject_id' => $subject->id, 'name' => 'Reading Module'],
-            ['description' => 'IELTS Academic Reading practice tests.', 'sort_order' => 1]
+            ['description' => 'IELTS Academic Reading practice tests.', 'sort_order' => 2]
         );
 
         $test = Test::firstOrCreate(
