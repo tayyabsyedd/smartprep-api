@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\EnrollmentRequests;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\EnrollmentRequests\Pages\ListEnrollmentRequests;
 use App\Filament\Resources\EnrollmentRequests\Schemas\EnrollmentRequestForm;
 use App\Filament\Resources\EnrollmentRequests\Tables\EnrollmentRequestsTable;
@@ -15,6 +17,10 @@ use UnitEnum;
 
 class EnrollmentRequestResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = EnrollmentRequest::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
@@ -64,3 +70,4 @@ class EnrollmentRequestResource extends Resource
         return 'warning';
     }
 }
+

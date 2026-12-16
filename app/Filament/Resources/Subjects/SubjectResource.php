@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Subjects;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Subjects\Pages\CreateSubject;
 use App\Filament\Resources\Subjects\Pages\EditSubject;
 use App\Filament\Resources\Subjects\Pages\ListSubjects;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class SubjectResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = Subject::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class SubjectResource extends Resource
         ];
     }
 }
+

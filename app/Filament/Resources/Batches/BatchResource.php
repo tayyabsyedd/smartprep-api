@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Batches;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Batches\Pages\CreateBatch;
 use App\Filament\Resources\Batches\Pages\EditBatch;
 use App\Filament\Resources\Batches\Pages\ListBatches;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class BatchResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = Batch::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class BatchResource extends Resource
         ];
     }
 }
+

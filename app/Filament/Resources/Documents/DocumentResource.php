@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Documents;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Documents\Pages\CreateDocument;
 use App\Filament\Resources\Documents\Pages\EditDocument;
 use App\Filament\Resources\Documents\Pages\ListDocuments;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class DocumentResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = true;
+
     protected static ?string $model = Document::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class DocumentResource extends Resource
         ];
     }
 }
+

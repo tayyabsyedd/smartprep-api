@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Purchases;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Purchases\Pages\ListPurchases;
 use App\Filament\Resources\Purchases\Schemas\PurchaseForm;
 use App\Filament\Resources\Purchases\Tables\PurchasesTable;
@@ -15,6 +17,10 @@ use UnitEnum;
 
 class PurchaseResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = Purchase::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
@@ -64,3 +70,4 @@ class PurchaseResource extends Resource
         return 'warning';
     }
 }
+

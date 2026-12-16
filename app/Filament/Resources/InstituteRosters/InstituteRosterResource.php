@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\InstituteRosters;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\InstituteRosters\Pages\CreateInstituteRoster;
 use App\Filament\Resources\InstituteRosters\Pages\EditInstituteRoster;
 use App\Filament\Resources\InstituteRosters\Pages\ListInstituteRosters;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class InstituteRosterResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = true;
+
     protected static ?string $model = InstituteRoster::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class InstituteRosterResource extends Resource
         ];
     }
 }
+

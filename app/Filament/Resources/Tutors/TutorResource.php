@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Tutors;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Tutors\Pages\CreateTutor;
 use App\Filament\Resources\Tutors\Pages\EditTutor;
 use App\Filament\Resources\Tutors\Pages\ListTutors;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class TutorResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = Tutor::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class TutorResource extends Resource
         ];
     }
 }
+

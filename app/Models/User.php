@@ -93,12 +93,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === 'admin';
     }
 
+    public function isContentManager(): bool
+    {
+        return $this->role === 'content_manager';
+    }
+
     /**
-     * Filament admin panel access: admins only (institute staff).
+     * Filament panel access: full admins, plus content managers
+     * (institute staff who add tests/questions; resource-level checks
+     * limit them to Content resources).
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isAdmin();
+        return $this->isAdmin() || $this->isContentManager();
     }
 
     public function isInstructor(): bool

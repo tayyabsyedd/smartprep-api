@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\TutorSlots;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\TutorSlots\Pages\CreateTutorSlot;
 use App\Filament\Resources\TutorSlots\Pages\EditTutorSlot;
 use App\Filament\Resources\TutorSlots\Pages\ListTutorSlots;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class TutorSlotResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = false;
+
     protected static ?string $model = TutorSlot::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -51,3 +57,4 @@ class TutorSlotResource extends Resource
         ];
     }
 }
+

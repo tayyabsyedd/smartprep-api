@@ -2,6 +2,10 @@
 
 namespace App\Filament\Resources\Tests;
 
+use App\Filament\Resources\Tests\RelationManagers\QuestionsRelationManager;
+
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Tests\Pages\CreateTest;
 use App\Filament\Resources\Tests\Pages\EditTest;
 use App\Filament\Resources\Tests\Pages\ListTests;
@@ -17,6 +21,10 @@ use Filament\Tables\Table;
 
 class TestResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = true;
+
     protected static ?string $model = Test::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -37,9 +45,7 @@ class TestResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [QuestionsRelationManager::class];
     }
 
     public static function getPages(): array
@@ -51,3 +57,4 @@ class TestResource extends Resource
         ];
     }
 }
+

@@ -32,6 +32,7 @@ class UserForm
                     ->options([
                         'student' => 'Student',
                         'instructor' => 'Instructor',
+                        'content_manager' => 'Content Manager',
                         'admin' => 'Admin',
                     ])
                     ->required()

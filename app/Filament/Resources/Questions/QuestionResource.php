@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Questions;
 
+use App\Filament\Concerns\RestrictsToContentManagers;
+
 use App\Filament\Resources\Questions\Pages\CreateQuestion;
 use App\Filament\Resources\Questions\Pages\EditQuestion;
 use App\Filament\Resources\Questions\Pages\ListQuestions;
@@ -17,6 +19,10 @@ use Filament\Tables\Table;
 
 class QuestionResource extends Resource
 {
+    use RestrictsToContentManagers;
+
+    protected static bool $contentManagerAllowed = true;
+
     protected static ?string $model = Question::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -24,6 +30,9 @@ class QuestionResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Content';
 
     protected static ?int $navigationSort = 4;
+
+    // Questions are managed inside each test; keep routes, hide from nav.
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {
@@ -51,3 +60,4 @@ class QuestionResource extends Resource
         ];
     }
 }
+
