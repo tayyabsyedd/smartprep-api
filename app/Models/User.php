@@ -126,20 +126,49 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * Free tests remaining for a module: 2 for guests, 5 for enrolled.
-     * Only 'submitted' attempts that consumed quota count — free tests
-     * (is_free) and entitled (purchased/granted) attempts don't.
+     * Free-test allowance per module (client rule, 2026-12-17):
+     * 2 distinct tests for logged-in non-enrolled students,
+     * 5 distinct tests total for enrolled students.
      */
-    public function freeTestsRemaining(Module $module): int
+    public function freeTestAllowance(): int
     {
-        $allowance = $this->is_enrolled ? 5 : 2;
+        return $this->is_enrolled ? 5 : 2;
+    }
 
-        $used = $this->testAttempts()
+    /**
+     * Distinct tests already accessed free in a module. Submitted
+     * attempts marked used_free_quota count once per test, so retakes
+     * never consume more allowance. Attempts on is_free tests are
+     * marked too (they count toward the cap, but stay accessible
+     * forever -- see AccessService); entitled (purchased/granted)
+     * attempts are not marked and never count.
+     */
+    public function freeTestsUsed(Module $module): int
+    {
+        return $this->testAttempts()
             ->where('status', 'submitted')
             ->where('used_free_quota', true)
             ->whereHas('test', fn ($q) => $q->where('module_id', $module->id))
+            ->select('test_id')
+            ->distinct()
+            ->get()
             ->count();
+    }
 
-        return max(0, $allowance - $used);
+    public function freeTestsRemaining(Module $module): int
+    {
+        return max(0, $this->freeTestAllowance() - $this->freeTestsUsed($module));
+    }
+
+    /**
+     * Has the student already submitted an attempt of this test?
+     * Retaking an already-attempted test is always allowed.
+     */
+    public function hasSubmittedAttempt(Test $test): bool
+    {
+        return $this->testAttempts()
+            ->where('test_id', $test->id)
+            ->where('status', 'submitted')
+            ->exists();
     }
 }

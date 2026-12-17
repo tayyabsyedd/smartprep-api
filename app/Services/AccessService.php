@@ -9,13 +9,24 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 /**
  * Decides whether a user may attempt a test.
  *
- * Access paths (in order):
- *  - 'free'        — the test is marked is_free (never consumes quota)
- *  - 'entitlement' — the user holds a live entitlement (purchase/grant)
- *  - 'quota'       — the user still has free attempts left in the module
+ * Free-test rule (client voice note 2026-12-17, BRD per-module):
+ *  - 2 distinct free tests per module for logged-in non-enrolled
+ *    students; 5 distinct free tests total per module for enrolled.
+ *  - Tests marked is_free are free for every logged-in student
+ *    always, with unlimited retakes, even beyond the cap.
+ *  - Retaking a test already attempted is unlimited and never
+ *    consumes more allowance.
+ *  - Purchased/entitled tests are always accessible.
  *
- * Only quota-path attempts consume the free allowance (tracked on
- * test_attempts.used_free_quota). Purchased attempts and free tests don't.
+ * Access paths (in order):
+ *  - 'free'        - the test is marked is_free
+ *  - 'entitlement' - the user holds a live entitlement (purchase/grant)
+ *  - 'retake'      - the user already submitted an attempt of this test
+ *  - 'quota'       - the user still has free-test allowance left
+ *
+ * Submitted attempts via 'free'/'quota' (and retakes of those) are
+ * marked test_attempts.used_free_quota; distinct marked tests per
+ * module are what the cap counts (User::freeTestsUsed).
  */
 class AccessService
 {
@@ -27,6 +38,10 @@ class AccessService
 
         if ($user->canAccess(Test::class, $test->id)) {
             return 'entitlement';
+        }
+
+        if ($user->hasSubmittedAttempt($test)) {
+            return 'retake';
         }
 
         if ($user->freeTestsRemaining($test->module) > 0) {

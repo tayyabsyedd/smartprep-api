@@ -94,11 +94,22 @@ class PaymentGatewayTest extends TestCase
 
     public function test_mock_payment_unblocks_test_for_quota_exhausted_student(): void
     {
-        // Burn the 2 free attempts.
-        foreach ([1, 2] as $i) {
+        // Exhaust the 2-distinct-test cap with two OTHER paid tests
+        // (2026-12-17 rule: retaking an attempted test is always free,
+        // so burning attempts on paidTest itself would not paywall it).
+        foreach (['Paid Mock 2', 'Paid Mock 3'] as $title) {
+            $otherTest = Test::create([
+                'module_id' => $this->module->id,
+                'title' => $title,
+                'kind' => 'mock',
+                'timed' => false,
+                'is_free' => false,
+                'price' => 499.00,
+                'status' => 'published',
+            ]);
             TestAttempt::create([
                 'user_id' => $this->student->id,
-                'test_id' => $this->paidTest->id,
+                'test_id' => $otherTest->id,
                 'status' => 'submitted',
                 'started_at' => now()->subHour(),
                 'submitted_at' => now(),

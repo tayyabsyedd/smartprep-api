@@ -120,7 +120,16 @@ class TestController extends Controller
                 'started_at' => now(),
                 'duration_seconds' => $test->timed ? $test->duration_minutes * 60 : null,
                 'total_marks' => (int) $test->questions()->sum('marks'),
-                'used_free_quota' => $via === 'quota',
+                // Free-marked and allowance-accessed attempts count toward
+                // the distinct-test cap once submitted; a retake keeps the
+                // marking of the original access path. Entitled attempts
+                // never count.
+                'used_free_quota' => in_array($via, ['free', 'quota'], true)
+                    || ($via === 'retake' && $user->testAttempts()
+                        ->where('test_id', $test->id)
+                        ->where('status', 'submitted')
+                        ->where('used_free_quota', true)
+                        ->exists()),
             ]);
         }
 

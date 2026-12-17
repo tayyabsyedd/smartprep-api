@@ -98,15 +98,19 @@ class TestEngineTest extends TestCase
 
     public function test_show_blocks_paywalled_test_with_quota_exceeded_payload(): void
     {
+        // Cap is 2 DISTINCT tests per module (2026-12-17 rule): exhaust it
+        // with two different paid tests, a third paid test is paywalled.
+        $second = $this->makeTest('Paid Mock 2', false, 499.00);
+        $third = $this->makeTest('Paid Mock 3', false, 499.00);
         $this->submitQuotaAttempt($this->paidTest);
-        $this->submitQuotaAttempt($this->paidTest);
+        $this->submitQuotaAttempt($second);
 
-        $this->getJson("/api/tests/{$this->paidTest->id}", $this->headers())
+        $this->getJson("/api/tests/{$third->id}", $this->headers())
             ->assertForbidden()
             ->assertJson([
                 'error' => 'quota_exceeded',
                 'message' => 'Purchase required to attempt this test.',
-                'test_id' => $this->paidTest->id,
+                'test_id' => $third->id,
             ]);
     }
 
@@ -141,10 +145,12 @@ class TestEngineTest extends TestCase
 
     public function test_start_is_denied_when_paywalled(): void
     {
+        $second = $this->makeTest('Paid Mock 2', false, 499.00);
+        $third = $this->makeTest('Paid Mock 3', false, 499.00);
         $this->submitQuotaAttempt($this->paidTest);
-        $this->submitQuotaAttempt($this->paidTest);
+        $this->submitQuotaAttempt($second);
 
-        $this->postJson("/api/tests/{$this->paidTest->id}/start", [], $this->headers())
+        $this->postJson("/api/tests/{$third->id}/start", [], $this->headers())
             ->assertForbidden()
             ->assertJsonPath('error', 'quota_exceeded');
     }
@@ -164,8 +170,10 @@ class TestEngineTest extends TestCase
 
     public function test_entitlement_bypasses_exhausted_quota(): void
     {
-        $this->submitQuotaAttempt($this->paidTest);
-        $this->submitQuotaAttempt($this->paidTest);
+        // Exhaust the 2-distinct-test cap with OTHER tests (attempting
+        // paidTest itself would allow a free retake and mask this check).
+        $this->submitQuotaAttempt($this->makeTest('Paid Mock 2', false, 499.00));
+        $this->submitQuotaAttempt($this->makeTest('Paid Mock 3', false, 499.00));
 
         // Guest quota exhausted â€” but a purchase grants access.
         $purchase = \App\Models\Purchase::create([
@@ -321,7 +329,7 @@ class TestEngineTest extends TestCase
         $this->assertGreaterThanOrEqual(300, $history->json('cumulative_practice_seconds'));
     }
 
-    public function test_free_tests_do_not_consume_quota(): void
+    public function test_free_test_counts_once_toward_cap_and_retakes_are_unlimited(): void
     {
         $this->assertSame(2, $this->student->freeTestsRemaining($this->module));
 
@@ -335,7 +343,21 @@ class TestEngineTest extends TestCase
             ],
         ], $this->headers())->assertOk();
 
-        // Free practice test submitted â€” quota untouched.
-        $this->assertSame(2, $this->student->fresh()->freeTestsRemaining($this->module));
+        // Free-marked test counts as 1 of the 2 distinct free tests.
+        $this->assertSame(1, $this->student->fresh()->freeTestsRemaining($this->module));
+
+        // Retake is unlimited and never consumes more allowance.
+        [$q1, $q2] = $this->q[$this->freeTest->id];
+        $retakeId = $this->postJson("/api/tests/{$this->freeTest->id}/start", [], $this->headers())
+            ->assertCreated()
+            ->json('attempt_id');
+        $this->postJson("/api/test-attempts/{$retakeId}/submit", [
+            'answers' => [
+                ['question_id' => $q1, 'selected' => [1], 'time_spent_seconds' => 5],
+                ['question_id' => $q2, 'selected' => [0, 2], 'time_spent_seconds' => 5],
+            ],
+        ], $this->headers())->assertOk();
+
+        $this->assertSame(1, $this->student->fresh()->freeTestsRemaining($this->module));
     }
 }
